@@ -7,12 +7,21 @@ import { AuthCallbackPage } from './AuthCallbackPage';
 function renderCallback(path = '/auth/callback', overrides: Partial<AuthContextValue> = {}) {
   return render(
     <AuthContext.Provider
-      value={{ user: null, isAuthenticated: false, isLoading: false, ...overrides }}
+      value={{
+        isPasswordRecovery: false,
+        authError: null,
+        completePasswordRecovery: () => undefined,
+        user: null,
+        isAuthenticated: false,
+        isLoading: false,
+        ...overrides,
+      }}
     >
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/auth/callback" element={<AuthCallbackPage />} />
           <Route path="/dashboard" element={<p>Dashboard destination</p>} />
+          <Route path="/auth/reset-password" element={<p>Reset password destination</p>} />
         </Routes>
       </MemoryRouter>
     </AuthContext.Provider>,
@@ -22,6 +31,15 @@ function renderCallback(path = '/auth/callback', overrides: Partial<AuthContextV
 afterEach(() => window.history.replaceState(null, '', '/'));
 
 describe('AuthCallbackPage', () => {
+  it('routes recovery to the new-password screen', async () => {
+    renderCallback('/auth/callback', { isAuthenticated: true, isPasswordRecovery: true });
+    expect(await screen.findByText('Reset password destination')).toBeInTheDocument();
+  });
+  it('does not turn a failed PKCE exchange into success using an old session', () => {
+    renderCallback('/auth/callback', { isAuthenticated: true, authError: 'Link expired' });
+    expect(screen.getByRole('alert')).toHaveTextContent('Link expired');
+    expect(screen.queryByText('Dashboard destination')).not.toBeInTheDocument();
+  });
   it('does not claim confirmation when opened without a session', () => {
     renderCallback();
     expect(screen.queryByText('Email confirmed')).not.toBeInTheDocument();
@@ -30,7 +48,7 @@ describe('AuthCallbackPage', () => {
 
   it('waits for session initialization', () => {
     renderCallback('/auth/callback', { isLoading: true });
-    expect(screen.getByText('Confirming your email...')).toBeInTheDocument();
+    expect(screen.getByText('Completing sign-in...')).toBeInTheDocument();
   });
 
   it('redirects an authenticated callback to the dashboard', async () => {

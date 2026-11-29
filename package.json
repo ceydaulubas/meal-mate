@@ -17,6 +17,7 @@
     "test": "node --test scripts/*.test.mjs && turbo run test",
     "test:db": "supabase test db",
     "test:db:isolated": "node scripts/test-db-isolated.mjs",
+    "test:auth:isolated": "node scripts/test-auth-isolated.mjs",
     "test:tooling": "node --test scripts/*.test.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

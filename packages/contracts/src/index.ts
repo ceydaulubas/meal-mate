@@ -67,6 +67,16 @@ export const signInSchema = z.object({
 });
 
 export const authEmailSchema = z.object({ email: emailSchema });
+export const resetPasswordSchema = z
+  .object({
+    password: signUpPasswordSchema,
+    confirmPassword: z.string().min(1, 'Confirm your new password.'),
+  })
+  .refine((input) => input.password === input.confirmPassword, {
+    message: 'Passwords must match.',
+    path: ['confirmPassword'],
+  });
+
 export const profileSchema = z.object({
   id: uuidSchema,
   display_name: z.string(),
@@ -101,6 +111,7 @@ export type PaginationQuery = z.infer<typeof paginationQuerySchema>;
 export type SignUpInput = z.infer<typeof signUpSchema>;
 export type SignInInput = z.infer<typeof signInSchema>;
 export type AuthEmailInput = z.infer<typeof authEmailSchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export type Profile = z.infer<typeof profileSchema>;
 export type SpaceType = z.infer<typeof spaceTypeSchema>;
 export type SpaceMemberRole = z.infer<typeof spaceMemberRoleSchema>;

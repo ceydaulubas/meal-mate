@@ -37,6 +37,9 @@ describe('DashboardPage', () => {
     renderWithQueryClient(
       <AuthContext.Provider
         value={{
+          isPasswordRecovery: false,
+          authError: null,
+          completePasswordRecovery: () => undefined,
           user: { id: userId, email: 'alice@example.com' },
           isAuthenticated: true,
           isLoading: false,

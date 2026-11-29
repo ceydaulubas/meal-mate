@@ -5,7 +5,7 @@ import { AuthCard } from '../components/AuthCard';
 import { useAuth } from '../session/auth-context';
 
 export function AuthCallbackPage() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, isPasswordRecovery, authError } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
@@ -13,23 +13,30 @@ export function AuthCallbackPage() {
     searchParams.get('error_description') ??
     hashParams.get('error_description') ??
     searchParams.get('error') ??
-    hashParams.get('error');
+    hashParams.get('error') ??
+    authError;
 
   useEffect(() => {
     if (!errorDescription && !isLoading && isAuthenticated) {
-      void navigate('/dashboard', { replace: true });
+      void navigate(isPasswordRecovery ? '/auth/reset-password' : '/dashboard', { replace: true });
     }
-  }, [errorDescription, isAuthenticated, isLoading, navigate]);
+  }, [errorDescription, isAuthenticated, isLoading, isPasswordRecovery, navigate]);
 
   if (errorDescription) {
     return (
       <AuthCard
-        title="Confirmation failed"
-        description="We could not confirm your email address. Try signing in again or request a new link."
+        title="Sign-in link failed"
+        description="We could not complete sign-in or email confirmation. Request a new link and open it in the same browser."
         footer={
-          <Link to="/login" className="font-medium text-emerald-700 hover:text-emerald-800">
-            Back to sign in
-          </Link>
+          <>
+            <Link to="/login" className="font-medium text-emerald-700 hover:text-emerald-800">
+              Back to sign in
+            </Link>
+            {' · '}
+            <Link to="/auth/resend" className="font-medium text-emerald-700">
+              Request confirmation link
+            </Link>
+          </>
         }
       >
         <p
@@ -43,7 +50,7 @@ export function AuthCallbackPage() {
   }
 
   if (isLoading || isAuthenticated) {
-    return <FullPageLoader message="Confirming your email..." />;
+    return <FullPageLoader message="Completing sign-in..." />;
   }
 
   return (

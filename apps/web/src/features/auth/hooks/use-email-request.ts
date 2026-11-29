@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { resendConfirmation } from '../api/auth-api';
+import { requestPasswordReset, resendConfirmation } from '../api/auth-api';
 
-export function useEmailRequest(initialCooldown = 0) {
+export function useEmailRequest(kind: 'confirmation' | 'recovery', initialCooldown = 0) {
   const [remaining, setRemaining] = useState(initialCooldown);
   const mutation = useMutation({
-    mutationFn: resendConfirmation,
+    mutationFn: (email: string) =>
+      kind === 'confirmation' ? resendConfirmation(email) : requestPasswordReset(email),
     // This is a UI convenience; Supabase must enforce the real rate limit.
     onSettled: () => setRemaining(60),
   });

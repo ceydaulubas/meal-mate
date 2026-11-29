@@ -63,6 +63,20 @@ export async function resendConfirmation(email: string): Promise<void> {
   if (!isExistingAccount(error)) throwAuthError(error);
 }
 
+export async function requestPasswordReset(email: string): Promise<void> {
+  const { error } = await getSupabaseClient().auth.resetPasswordForEmail(emailSchema.parse(email), {
+    redirectTo: `${window.location.origin}/auth/reset-password`,
+  });
+  throwAuthError(error);
+}
+
+export async function updatePassword(password: string): Promise<void> {
+  const { error } = await getSupabaseClient().auth.updateUser({
+    password: signUpPasswordSchema.parse(password),
+  });
+  throwAuthError(error);
+}
+
 export async function signOut(): Promise<void> {
   const { error } = await getSupabaseClient().auth.signOut();
   throwAuthError(error);

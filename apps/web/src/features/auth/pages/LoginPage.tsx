@@ -67,6 +67,7 @@ export function LoginPage() {
           error={errors.password?.message}
         />
 
+        <Link to="/forgot-password">Forgot password?</Link>
         <Link to="/auth/resend">Resend confirmation</Link>
 
         <button

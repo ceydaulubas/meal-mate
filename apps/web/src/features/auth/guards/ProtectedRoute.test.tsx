@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { AuthContext, type AuthContextValue } from '../session/auth-context';
 import { ProtectedRoute } from './ProtectedRoute';
 
-function renderProtectedRoute(auth: AuthContextValue) {
+function renderProtectedRoute(auth: Partial<AuthContextValue>) {
   const router = createMemoryRouter(
     [
       {
@@ -12,18 +12,38 @@ function renderProtectedRoute(auth: AuthContextValue) {
         children: [{ path: '/dashboard', element: <p>Protected dashboard</p> }],
       },
       { path: '/login', element: <p>Login page</p> },
+      { path: '/auth/reset-password', element: <p>Reset password destination</p> },
     ],
     { initialEntries: ['/dashboard'] },
   );
 
   return render(
-    <AuthContext.Provider value={auth}>
+    <AuthContext.Provider
+      value={{
+        user: null,
+        isAuthenticated: false,
+        isLoading: false,
+        isPasswordRecovery: false,
+        authError: null,
+        completePasswordRecovery: () => undefined,
+        ...auth,
+      }}
+    >
       <RouterProvider router={router} />
     </AuthContext.Provider>,
   );
 }
 
 describe('ProtectedRoute', () => {
+  it('keeps recovery sessions out of the dashboard until password update', async () => {
+    renderProtectedRoute({
+      user: { id: 'alice', email: 'alice@example.com' },
+      isAuthenticated: true,
+      isPasswordRecovery: true,
+    });
+    expect(await screen.findByText('Reset password destination')).toBeInTheDocument();
+    expect(screen.queryByText('Protected dashboard')).not.toBeInTheDocument();
+  });
   it('shows a loading state while the session is checked', () => {
     renderProtectedRoute({ user: null, isAuthenticated: false, isLoading: true });
 

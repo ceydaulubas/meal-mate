@@ -1,5 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
-import { act, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestQueryClient, renderWithQueryClient } from '@/test/render';
@@ -7,34 +7,52 @@ import { render } from '@testing-library/react';
 import { AuthProvider } from './auth-provider';
 import { useAuth } from './auth-context';
 
-const { mockGetSession, mockOnAuthStateChange, mockUnsubscribe } = vi.hoisted(() => {
-  const unsubscribe = vi.fn();
-  const session = {
-    user: { id: 'user-1', email: 'alice@example.com' },
-  };
+const { mockGetSession, mockOnAuthStateChange, mockUnsubscribe, mockInitialize } = vi.hoisted(
+  () => {
+    const unsubscribe = vi.fn();
+    const session = {
+      user: { id: 'user-1', email: 'alice@example.com' },
+    };
 
-  return {
-    mockGetSession: vi.fn().mockResolvedValue({ data: { session }, error: null }),
-    mockOnAuthStateChange: vi.fn().mockReturnValue({
-      data: { subscription: { unsubscribe } },
-    }),
-    mockUnsubscribe: unsubscribe,
-  };
-});
+    return {
+      mockInitialize: vi.fn().mockResolvedValue({ error: null }),
+      mockGetSession: vi.fn().mockResolvedValue({ data: { session }, error: null }),
+      mockOnAuthStateChange: vi.fn().mockReturnValue({
+        data: { subscription: { unsubscribe } },
+      }),
+      mockUnsubscribe: unsubscribe,
+    };
+  },
+);
 
 vi.mock('@/lib/supabase/client', () => ({
   getSupabaseClient: () => ({
     auth: {
       getSession: mockGetSession,
+      initialize: mockInitialize,
       onAuthStateChange: mockOnAuthStateChange,
     },
   }),
 }));
 
 function AuthProbe() {
-  const { user, isAuthenticated, isLoading } = useAuth();
+  const {
+    user,
+    isAuthenticated,
+    isLoading,
+    isPasswordRecovery,
+    authError,
+    completePasswordRecovery,
+  } = useAuth();
 
-  return <p>{isLoading ? 'loading' : `${String(isAuthenticated)}:${user?.email ?? 'none'}`}</p>;
+  return (
+    <>
+      <p>{isLoading ? 'loading' : `${String(isAuthenticated)}:${user?.email ?? 'none'}`}</p>
+      <p>{isPasswordRecovery ? 'recovery' : 'normal'}</p>
+      <button onClick={completePasswordRecovery}>Complete recovery</button>
+      {authError ? <p role="alert">{authError}</p> : null}
+    </>
+  );
 }
 
 function renderAuth() {
@@ -45,19 +63,47 @@ function renderAuth() {
   );
 }
 
-function emitSession(session: Session | null) {
+function emitSession(session: Session | null, event = session ? 'SIGNED_IN' : 'SIGNED_OUT') {
   const callback = mockOnAuthStateChange.mock.lastCall?.[0] as (
     event: string,
     session: Session | null,
   ) => void;
-  act(() => callback(session ? 'SIGNED_IN' : 'SIGNED_OUT', session));
+  act(() => callback(event, session));
 }
 
 const alice = { user: { id: 'user-1', email: 'alice@example.com' } } as Session;
 const bob = { user: { id: 'user-2', email: 'bob@example.com' } } as Session;
 
 describe('AuthProvider', () => {
+  it('keeps password recovery active across initial-session and token refresh events', async () => {
+    renderAuth();
+    await screen.findByText('true:alice@example.com');
+    emitSession(alice, 'PASSWORD_RECOVERY');
+    expect(screen.getByText('recovery')).toBeInTheDocument();
+    emitSession(alice, 'INITIAL_SESSION');
+    emitSession(alice, 'TOKEN_REFRESHED');
+    emitSession(alice, 'SIGNED_IN');
+    expect(screen.getByText('recovery')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Complete recovery' }));
+    expect(screen.getByText('normal')).toBeInTheDocument();
+  });
+  it('clears recovery state when the user signs out or changes identity', async () => {
+    renderAuth();
+    await screen.findByText('true:alice@example.com');
+    emitSession(alice, 'PASSWORD_RECOVERY');
+    emitSession(bob);
+    expect(screen.getByText('normal')).toBeInTheDocument();
+    emitSession(bob, 'PASSWORD_RECOVERY');
+    emitSession(null);
+    expect(screen.getByText('normal')).toBeInTheDocument();
+  });
+  it('surfaces failed PKCE initialization even when an old session remains', async () => {
+    mockInitialize.mockResolvedValue({ error: { code: 'flow_state_expired' } });
+    renderAuth();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Request a new link');
+  });
   beforeEach(() => {
+    mockInitialize.mockReset().mockResolvedValue({ error: null });
     mockGetSession.mockReset().mockResolvedValue({ data: { session: alice }, error: null });
     mockOnAuthStateChange.mockClear();
   });

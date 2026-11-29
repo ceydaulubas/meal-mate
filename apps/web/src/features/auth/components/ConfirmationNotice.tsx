@@ -1,8 +1,9 @@
+import { Link } from 'react-router';
 import { useEmailRequest } from '../hooks/use-email-request';
 import { getAuthErrorMessage } from '../utils/get-auth-error-message';
 
 export function ConfirmationNotice({ email, onSignIn }: { email: string; onSignIn: () => void }) {
-  const { mutation, remaining, disabled } = useEmailRequest(60);
+  const { mutation, remaining, disabled } = useEmailRequest('confirmation', 60);
   return (
     <>
       <p className="text-sm text-slate-700">
@@ -37,6 +38,10 @@ export function ConfirmationNotice({ email, onSignIn }: { email: string; onSignI
         <button type="button" onClick={onSignIn} className="font-medium text-emerald-700">
           Sign in
         </button>
+        {' · '}
+        <Link to="/forgot-password" className="font-medium text-emerald-700">
+          Reset password
+        </Link>
       </div>
     </>
   );

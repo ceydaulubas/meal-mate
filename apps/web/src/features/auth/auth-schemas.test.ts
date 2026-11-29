@@ -1,4 +1,9 @@
-import { signInSchema, signUpSchema, signUpPasswordSchema } from '@meal-mate/contracts';
+import {
+  signInSchema,
+  signUpSchema,
+  signUpPasswordSchema,
+  resetPasswordSchema,
+} from '@meal-mate/contracts';
 import { describe, expect, it } from 'vitest';
 
 describe('authentication schemas', () => {
@@ -22,6 +27,12 @@ describe('authentication schemas', () => {
     expect(
       signInSchema.safeParse({ email: 'alice@example.com', password: 'oldpass' }).success,
     ).toBe(true);
+  });
+  it('requires matching reset passwords', () => {
+    expect(
+      resetPasswordSchema.safeParse({ password: 'Secret12.', confirmPassword: 'Secret13.' })
+        .success,
+    ).toBe(false);
   });
   it('rejects empty display names, invalid emails, and short passwords', () => {
     const result = signUpSchema.safeParse({

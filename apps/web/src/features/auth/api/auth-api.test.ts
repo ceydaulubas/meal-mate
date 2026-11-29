@@ -1,11 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { resendConfirmation, signIn, signUp } from './auth-api';
+import {
+  requestPasswordReset,
+  resendConfirmation,
+  signIn,
+  signUp,
+  updatePassword,
+} from './auth-api';
 
 const auth = vi.hoisted(() => ({
   signUp: vi.fn(),
   signInWithPassword: vi.fn(),
   signOut: vi.fn(),
   resend: vi.fn(),
+  resetPasswordForEmail: vi.fn(),
+  updateUser: vi.fn(),
 }));
 vi.mock('@/lib/supabase/client', () => ({ getSupabaseClient: () => ({ auth }) }));
 const input = { displayName: 'Alice', email: 'Alice@Example.com', password: 'Secret12.' };
@@ -55,7 +63,9 @@ describe('auth API', () => {
   });
   it('rejects weak new passwords before making a request', async () => {
     await expect(signUp({ ...input, password: 'password' })).rejects.toThrow();
+    await expect(updatePassword('password')).rejects.toThrow();
     expect(auth.signUp).not.toHaveBeenCalled();
+    expect(auth.updateUser).not.toHaveBeenCalled();
   });
   it('allows existing users to sign in with older passwords', async () => {
     await signIn({ email: ' ALICE@example.com ', password: 'oldpass' });
@@ -71,6 +81,16 @@ describe('auth API', () => {
       email: 'alice@example.com',
       options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
     });
+  });
+  it('requests recovery with a dedicated reset destination', async () => {
+    await requestPasswordReset('alice@example.com');
+    expect(auth.resetPasswordForEmail).toHaveBeenCalledWith('alice@example.com', {
+      redirectTo: `${window.location.origin}/auth/reset-password`,
+    });
+  });
+  it('updates the password through the current authenticated session', async () => {
+    await updatePassword(input.password);
+    expect(auth.updateUser).toHaveBeenCalledWith({ password: input.password });
   });
   it('propagates provider and rate-limit failures for the UI to handle', async () => {
     const error = { code: 'over_email_send_rate_limit', message: 'rate limit' };

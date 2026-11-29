@@ -7,8 +7,8 @@ import { AuthField } from '../components/AuthField';
 import { useEmailRequest } from '../hooks/use-email-request';
 import { getAuthErrorMessage } from '../utils/get-auth-error-message';
 
-export function AuthEmailPage() {
-  const { mutation, remaining, disabled } = useEmailRequest();
+export function AuthEmailPage({ kind }: { kind: 'confirmation' | 'recovery' }) {
+  const { mutation, remaining, disabled } = useEmailRequest(kind);
   const {
     register,
     handleSubmit,
@@ -19,8 +19,12 @@ export function AuthEmailPage() {
   });
   return (
     <AuthCard
-      title="Confirm your email"
-      description="Request a new link if you have not confirmed your email."
+      title={kind === 'recovery' ? 'Reset your password' : 'Confirm your email'}
+      description={
+        kind === 'recovery'
+          ? 'Enter your email to request a password reset link.'
+          : 'Request a new link if you have not confirmed your email.'
+      }
       footer={
         <Link to="/login" className="font-medium text-emerald-700">
           Back to sign in
@@ -60,8 +64,10 @@ export function AuthEmailPage() {
         ) : null}
         {mutation.isSuccess ? (
           <p role="status" className="text-sm text-emerald-800">
-            If confirmation is needed for this address, a new link will arrive. Open the latest link
-            in this browser.
+            {kind === 'recovery'
+              ? 'If an eligible account exists, a password reset link will arrive.'
+              : 'If confirmation is needed for this address, a new link will arrive.'}{' '}
+            Open the latest link in this browser.
           </p>
         ) : null}
       </form>

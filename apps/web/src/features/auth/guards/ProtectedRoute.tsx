@@ -3,7 +3,7 @@ import { FullPageLoader } from '@/components/FullPageLoader';
 import { useAuth } from '../session/auth-context';
 
 export function ProtectedRoute() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, isPasswordRecovery } = useAuth();
   const location = useLocation();
 
   if (isLoading) {
@@ -16,5 +16,6 @@ export function ProtectedRoute() {
     );
   }
 
+  if (isPasswordRecovery) return <Navigate to="/auth/reset-password" replace />;
   return <Outlet />;
 }
