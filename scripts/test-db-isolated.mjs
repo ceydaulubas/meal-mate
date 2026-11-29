@@ -9,6 +9,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const image = 'public.ecr.aws/supabase/postgres:17.11.0.018';
 const baseline = '0e416b7';
 const oldLast = '20261113143300_guard_membership_updates.sql';
+const backfill = '20261129120000_backfill_existing_auth_users.sql';
 
 // No shell interpolation. Docker and the Supabase CLI receive the same pinned
 // environment; context inspection itself never contacts a Docker daemon.
@@ -179,12 +180,39 @@ async function rehearse(docker, env, id) {
   const migrations = (await readdir(new URL('../supabase/migrations/', import.meta.url)))
     .filter((name) => name.endsWith('.sql'))
     .sort();
+  const snapshot = async (database) => {
+    const rows = [];
+    for (const table of [
+      'auth.users',
+      'public.profiles',
+      'public.spaces',
+      'public.space_members',
+    ]) {
+      rows.push(
+        await sql(
+          database,
+          `copy (select row_to_json(t) from ${table} t order by t.id) to stdout;`,
+        ),
+      );
+    }
+    return rows;
+  };
+  // These accounts predate the trigger, just as they can on a first Cloud deployment.
+  await sql(
+    'postgres',
+    `
+    insert into auth.users (id, email, raw_user_meta_data) values
+      ('00000000-0000-4000-8000-000000000001', 'legacy@example.com', '{"full_name":"  Legacy User  "}'),
+      ('00000000-0000-4000-8000-000000000002', 'partial@example.com', '{"name":"Provider Name"}'),
+      ('00000000-0000-4000-8000-000000000003', 'ownerless@example.com', '{}');`,
+  );
   for (const [index, name] of migrations.entries()) {
     console.log(`Fresh apply: ${name}`);
-    await sql(
-      'postgres',
-      await readFile(new URL(`../supabase/migrations/${name}`, import.meta.url), 'utf8'),
+    const migration = await readFile(
+      new URL(`../supabase/migrations/${name}`, import.meta.url),
+      'utf8',
     );
+    await sql('postgres', migration);
     if (index === 0) {
       await sql(
         'postgres',
@@ -199,6 +227,45 @@ async function rehearse(docker, env, id) {
         end $$;`,
       );
       console.log('PASS: initial migration commits RLS and restricted ACLs');
+      // Seed partial records before the deferred OWNER constraints are installed.
+      await sql(
+        'postgres',
+        `
+        insert into public.profiles (id, display_name, avatar_url) values
+          ('00000000-0000-4000-8000-000000000002', 'Edited Name', '/existing.png'),
+          ('00000000-0000-4000-8000-000000000003', 'Existing Owner', null);
+        insert into public.spaces (name, type, created_by) values
+          ('Original Space', 'PERSONAL', '00000000-0000-4000-8000-000000000003');`,
+      );
+    }
+    if (name === backfill) {
+      const result = await sql(
+        'postgres',
+        `
+        copy (
+          select json_build_array(u.email, p.display_name, p.avatar_url, s.name, m.role)
+          from auth.users u
+          join public.profiles p on p.id = u.id
+          join public.spaces s on s.created_by = u.id and s.type = 'PERSONAL'
+          join public.space_members m on m.space_id = s.id and m.user_id = u.id
+          order by u.id
+        ) to stdout;`,
+      );
+      assert.deepEqual(
+        result
+          .trim()
+          .split('\n')
+          .map((row) => JSON.parse(row)),
+        [
+          ['legacy@example.com', 'Legacy User', null, "Legacy User's Space", 'OWNER'],
+          ['partial@example.com', 'Edited Name', '/existing.png', "Edited Name's Space", 'OWNER'],
+          ['ownerless@example.com', 'Existing Owner', null, 'Original Space', 'OWNER'],
+        ],
+      );
+      const beforeReplay = await snapshot('postgres');
+      await sql('postgres', migration);
+      assert.deepEqual(await snapshot('postgres'), beforeReplay, 'Backfill replay changed rows');
+      console.log('PASS: legacy and partial accounts provisioned; replay preserves every row');
     }
   }
   const suites = async (database) => {
@@ -259,19 +326,7 @@ async function rehearse(docker, env, id) {
     'task02_upgrade',
     `insert into auth.users (id, email) values ('${user}', 'upgrade@example.com');`,
   );
-  const snapshot = async () => {
-    const rows = [];
-    for (const table of ['profiles', 'spaces', 'space_members']) {
-      rows.push(
-        await sql(
-          'task02_upgrade',
-          `copy (select row_to_json(t) from public.${table} t order by t.id) to stdout;`,
-        ),
-      );
-    }
-    return rows;
-  };
-  const before = await snapshot();
+  const before = await snapshot('task02_upgrade');
   for (const name of migrations.filter((name) => name > oldLast)) {
     console.log(`Upgrade apply: ${name}`);
     await sql(
@@ -279,7 +334,11 @@ async function rehearse(docker, env, id) {
       await readFile(new URL(`../supabase/migrations/${name}`, import.meta.url), 'utf8'),
     );
   }
-  assert.deepEqual(await snapshot(), before, 'Upgrade changed existing identity/space rows');
+  assert.deepEqual(
+    await snapshot('task02_upgrade'),
+    before,
+    'Upgrade changed existing identity/space rows',
+  );
   console.log('PASS: upgrade preserves deterministically ordered existing data');
   await sql('task02_upgrade', `delete from auth.users where id = '${user}';`);
   await suites('task02_upgrade');

@@ -208,23 +208,41 @@ replayed, a migration-history repair, or a reset. The initial-file change is onl
 for fresh installs; it cannot retroactively eliminate an earlier exposure window.
 Do not use this approach to rewrite migrations already deployed to Cloud.
 
-Existing auth users from before Task 02 are not backfilled automatically. Before
-Cloud deployment, verify the dedicated project identity and migration history,
-and confirm there are no auth users missing profiles or personal spaces. If there
-are, prepare and review a backfill before enabling the app. Verify Cloud function
-owners can bypass membership RLS, keep `private` out of exposed API schemas, and
+Migration `20261129120000_backfill_existing_auth_users.sql` provisions accounts
+that predate the signup trigger. It fills in missing profiles, personal spaces
+and their creator's OWNER memberships in one transaction. Existing display names,
+avatars and space names are preserved. The isolated rehearsal covers legacy
+accounts, partial records and a second run with no changes.
+
+Before Cloud deployment, verify the dedicated project and its migration history.
+After deployment, check that `accounts_missing_setup` is zero before enabling the app:
+
+```sql
+select count(*) as registered_user_count,
+       count(*) filter (where m.id is null) as accounts_missing_setup
+from auth.users u
+left join public.profiles p on p.id = u.id
+left join public.spaces s on s.created_by = p.id and s.type = 'PERSONAL'
+left join public.space_members m
+  on m.space_id = s.id and m.user_id = u.id and m.role = 'OWNER';
+```
+
+Verify Cloud function owners can bypass membership RLS, keep `private` out of exposed API schemas, and
 configure email confirmation, password requirements, SMTP, production redirects,
 and SPA fallback routes. Local `config.toml` does not apply these Cloud settings.
 
 ### Deploying migrations to Supabase Cloud
 
-Migrations are **not** deployed automatically. After review and approval:
+Link the dedicated MealMate project and preview its pending migrations:
 
 ```bash
 pnpm supabase login
 pnpm supabase link --project-ref hhuxyrauhnxvncjyzzer
-pnpm supabase db push
+pnpm supabase db push --remote --dry-run --skip-vault
 ```
+
+After reviewing the target and migration list, deploy the approved migrations
+with `pnpm supabase db push --remote --skip-vault` and run the account check above.
 
 Also configure the Cloud project's Auth settings:
 
