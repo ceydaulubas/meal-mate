@@ -7,6 +7,7 @@ export function useSignUp() {
   const navigate = useNavigate();
 
   return useMutation({
+    mutationKey: ['auth', 'sign-up'],
     mutationFn: (input: SignUpInput) => signUp(input),
     onSuccess: (result) => {
       if (!result.requiresEmailConfirmation) {

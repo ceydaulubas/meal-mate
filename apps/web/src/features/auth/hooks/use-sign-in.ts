@@ -26,6 +26,7 @@ export function useSignIn() {
   const location = useLocation();
 
   return useMutation({
+    mutationKey: ['auth', 'sign-in'],
     mutationFn: (input: SignInInput) => signIn(input),
     onSuccess: () => {
       void navigate(getRedirectPath(location.state), { replace: true });

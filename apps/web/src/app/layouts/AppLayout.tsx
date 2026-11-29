@@ -11,8 +11,7 @@ interface NavigationItem {
 
 const publicNavigation: NavigationItem[] = [
   { label: 'Home', to: '/' },
-  { label: 'Log in', to: '/login' },
-  { label: 'Sign up', to: '/signup' },
+  { label: 'Sign in / Sign up', to: '/login' },
 ];
 
 const privateNavigation: NavigationItem[] = [

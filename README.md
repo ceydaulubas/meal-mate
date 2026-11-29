@@ -60,6 +60,11 @@ The web app runs at `http://localhost:5173`.
 
 ## Authentication
 
+See [authentication setup and verification](docs/authentication.md) for password
+rules, email resend/recovery, PKCE callbacks, Google OAuth setup, and isolated
+Auth integration tests. Google OAuth stays unavailable until its provider and
+`VITE_GOOGLE_AUTH_ENABLED` are configured.
+
 The auth flow covers:
 
 1. **Sign up** at `/signup` with display name, email, and password.
@@ -73,8 +78,9 @@ The auth flow covers:
 Protected routes redirect unauthenticated visitors to `/login`, preserving the intended path.
 Signed-in users are redirected away from `/login` and `/signup`.
 
-The browser only ever uses `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. A
-service-role key must never be placed in the web app.
+The browser uses `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and the public
+`VITE_GOOGLE_AUTH_ENABLED` feature flag. A service-role key or Google Client Secret
+must never be placed in the web app.
 
 ## Scripts
 
