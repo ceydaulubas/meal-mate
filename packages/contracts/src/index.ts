@@ -23,10 +23,36 @@ export const emailSchema = z
   .trim()
   .pipe(z.email({ error: 'Enter a valid email address.' }));
 
+// Match Supabase's lower_upper_letters_digits_symbols policy. Spaces and
+// non-ASCII characters are allowed, but do not count as the required symbol.
+const passwordSymbols = '!@#$%^&*()_+-=[]{};\'\\:"|<>?,./`~';
+export const passwordRequirements = [
+  { label: 'At least 8 characters', test: (value: string) => value.length >= 8 },
+  { label: 'A lowercase letter (a-z)', test: (value: string) => /[a-z]/.test(value) },
+  { label: 'An uppercase letter (A-Z)', test: (value: string) => /[A-Z]/.test(value) },
+  { label: 'A number (0-9)', test: (value: string) => /[0-9]/.test(value) },
+  {
+    label: 'A symbol, such as . * , or !',
+    test: (value: string) => [...value].some((character) => passwordSymbols.includes(character)),
+  },
+] as const;
+
+function passwordByteLength(value: string): number {
+  return [...value].reduce((bytes, character) => {
+    const point = character.codePointAt(0) ?? 0;
+    return bytes + (point <= 0x7f ? 1 : point <= 0x7ff ? 2 : point <= 0xffff ? 3 : 4);
+  }, 0);
+}
+
 export const signUpPasswordSchema = z
   .string()
   .min(8, 'Password must be at least 8 characters.')
-  .max(72, 'Password must be 72 characters or fewer.');
+  .max(72, 'Password must be 72 characters or fewer.')
+  .refine((value) => passwordByteLength(value) <= 72, 'Password must be 72 UTF-8 bytes or fewer.')
+  .refine(
+    (value) => passwordRequirements.slice(1).every((rule) => rule.test(value)),
+    'Include a lowercase letter, an uppercase letter, a number, and a symbol.',
+  );
 
 export const signUpSchema = z.object({
   displayName: displayNameSchema,

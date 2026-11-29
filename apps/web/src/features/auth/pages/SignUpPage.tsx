@@ -1,9 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { signUpSchema, type SignUpInput } from '@meal-mate/contracts';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { Link } from 'react-router';
 import { AuthCard } from '../components/AuthCard';
 import { AuthField } from '../components/AuthField';
+import { PasswordRequirements } from '../components/PasswordRequirements';
 import { getAuthErrorMessage } from '../utils/get-auth-error-message';
 import { useSignUp } from '../hooks/use-sign-up';
 
@@ -11,12 +12,15 @@ export function SignUpPage() {
   const signUpMutation = useSignUp();
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors },
   } = useForm<SignUpInput>({
     resolver: zodResolver(signUpSchema),
     defaultValues: { displayName: '', email: '', password: '' },
   });
+
+  const password = useWatch({ control, name: 'password' });
 
   const onSubmit = handleSubmit((values) => {
     signUpMutation.mutate(values);
@@ -95,8 +99,10 @@ export function SignUpPage() {
           autoComplete="new-password"
           registration={register('password')}
           error={errors.password?.message}
-          hint="Use at least 8 characters."
+          hint="Use a unique password. Maximum 72 UTF-8 bytes."
         />
+
+        <PasswordRequirements value={password} />
 
         <button
           type="submit"

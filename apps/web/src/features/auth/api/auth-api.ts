@@ -1,5 +1,5 @@
 import type { AuthError } from '@supabase/supabase-js';
-import type { SignInInput, SignUpInput } from '@meal-mate/contracts';
+import { signUpPasswordSchema, type SignInInput, type SignUpInput } from '@meal-mate/contracts';
 import { getSupabaseClient } from '@/lib/supabase/client';
 
 export interface SignUpResult {
@@ -15,7 +15,7 @@ function throwAuthError(error: AuthError | null): void {
 export async function signUp(input: SignUpInput): Promise<SignUpResult> {
   const { data, error } = await getSupabaseClient().auth.signUp({
     email: input.email,
-    password: input.password,
+    password: signUpPasswordSchema.parse(input.password),
     options: {
       data: { display_name: input.displayName },
       emailRedirectTo: `${window.location.origin}/auth/callback`,

@@ -46,13 +46,13 @@ describe('SignUpPage', () => {
 
     await user.type(screen.getByLabelText('Display name'), 'Alice');
     await user.type(screen.getByLabelText('Email'), 'alice@example.com');
-    await user.type(screen.getByLabelText('Password'), 'supersecret');
+    await user.type(screen.getByLabelText('Password'), 'Supersecret1!');
     await user.click(screen.getByRole('button', { name: 'Create account' }));
 
     expect(mockedSignUp).toHaveBeenCalledWith({
       displayName: 'Alice',
       email: 'alice@example.com',
-      password: 'supersecret',
+      password: 'Supersecret1!',
     });
     expect(await screen.findByRole('heading', { name: 'Check your inbox' })).toBeInTheDocument();
     expect(screen.getByText('alice@example.com')).toBeInTheDocument();
@@ -65,7 +65,7 @@ describe('SignUpPage', () => {
 
     await user.type(screen.getByLabelText('Display name'), 'Alice');
     await user.type(screen.getByLabelText('Email'), 'alice@example.com');
-    await user.type(screen.getByLabelText('Password'), 'supersecret');
+    await user.type(screen.getByLabelText('Password'), 'Supersecret1!');
     await user.click(screen.getByRole('button', { name: 'Create account' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('User already registered');
