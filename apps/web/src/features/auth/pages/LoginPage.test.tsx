@@ -10,6 +10,7 @@ vi.mock('../api/auth-api', () => ({
   signIn: vi.fn(),
   signUp: vi.fn(),
   signOut: vi.fn(),
+  signInWithGoogle: vi.fn(),
 }));
 
 const mockedSignIn = vi.mocked(signIn);

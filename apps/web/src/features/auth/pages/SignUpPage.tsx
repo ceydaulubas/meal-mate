@@ -3,6 +3,7 @@ import { signUpSchema, type SignUpInput } from '@meal-mate/contracts';
 import { useForm, useWatch } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router';
 import { ConfirmationNotice } from '../components/ConfirmationNotice';
+import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import { AuthCard } from '../components/AuthCard';
 import { AuthField } from '../components/AuthField';
 import { PasswordRequirements } from '../components/PasswordRequirements';
@@ -62,6 +63,7 @@ export function SignUpPage() {
         </>
       }
     >
+      <GoogleSignInButton />
       <form onSubmit={onSubmit} noValidate className="space-y-5">
         {errorMessage ? (
           <p

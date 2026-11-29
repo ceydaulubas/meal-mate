@@ -19,6 +19,9 @@ export function getAuthErrorMessage(error: unknown): string {
     case 'bad_code_verifier':
     case 'pkce_code_verifier_not_found':
       return 'This link is expired, already used, or was opened in another browser. Request a new link and open it in the same browser.';
+    case 'provider_disabled':
+    case 'oauth_provider_not_supported':
+      return 'This sign-in method is currently unavailable. Please use email and password.';
     case 'session_not_found':
     case 'refresh_token_not_found':
       return 'Your session has expired. Request a new link or sign in again.';

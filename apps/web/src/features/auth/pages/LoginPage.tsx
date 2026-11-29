@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { signInSchema, type SignInInput } from '@meal-mate/contracts';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router';
+import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import { AuthCard } from '../components/AuthCard';
 import { AuthField } from '../components/AuthField';
 import { getAuthErrorMessage } from '../utils/get-auth-error-message';
@@ -39,6 +40,7 @@ export function LoginPage() {
         </>
       }
     >
+      <GoogleSignInButton />
       <form onSubmit={onSubmit} noValidate className="space-y-5">
         {errorMessage ? (
           <p

@@ -77,6 +77,18 @@ export async function updatePassword(password: string): Promise<void> {
   throwAuthError(error);
 }
 
+export async function signInWithGoogle(): Promise<void> {
+  const { error } = await getSupabaseClient().auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: confirmationRedirect(),
+      scopes: 'openid email profile',
+      queryParams: { prompt: 'select_account' },
+    },
+  });
+  throwAuthError(error);
+}
+
 export async function signOut(): Promise<void> {
   const { error } = await getSupabaseClient().auth.signOut();
   throwAuthError(error);

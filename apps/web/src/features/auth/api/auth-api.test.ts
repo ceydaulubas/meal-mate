@@ -3,6 +3,7 @@ import {
   requestPasswordReset,
   resendConfirmation,
   signIn,
+  signInWithGoogle,
   signUp,
   updatePassword,
 } from './auth-api';
@@ -14,6 +15,7 @@ const auth = vi.hoisted(() => ({
   resend: vi.fn(),
   resetPasswordForEmail: vi.fn(),
   updateUser: vi.fn(),
+  signInWithOAuth: vi.fn(),
 }));
 vi.mock('@/lib/supabase/client', () => ({ getSupabaseClient: () => ({ auth }) }));
 const input = { displayName: 'Alice', email: 'Alice@Example.com', password: 'Secret12.' };
@@ -91,6 +93,17 @@ describe('auth API', () => {
   it('updates the password through the current authenticated session', async () => {
     await updatePassword(input.password);
     expect(auth.updateUser).toHaveBeenCalledWith({ password: input.password });
+  });
+  it('starts Google OAuth with identity scopes only', async () => {
+    await signInWithGoogle();
+    expect(auth.signInWithOAuth).toHaveBeenCalledWith({
+      provider: 'google',
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback`,
+        scopes: 'openid email profile',
+        queryParams: { prompt: 'select_account' },
+      },
+    });
   });
   it('propagates provider and rate-limit failures for the UI to handle', async () => {
     const error = { code: 'over_email_send_rate_limit', message: 'rate limit' };
