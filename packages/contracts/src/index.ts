@@ -21,6 +21,7 @@ export const displayNameSchema = z
 export const emailSchema = z
   .string()
   .trim()
+  .toLowerCase()
   .pipe(z.email({ error: 'Enter a valid email address.' }));
 
 // Match Supabase's lower_upper_letters_digits_symbols policy. Spaces and
@@ -65,6 +66,7 @@ export const signInSchema = z.object({
   password: z.string().min(1, 'Enter your password.'),
 });
 
+export const authEmailSchema = z.object({ email: emailSchema });
 export const profileSchema = z.object({
   id: uuidSchema,
   display_name: z.string(),
@@ -98,6 +100,7 @@ export type IsoDateTime = z.infer<typeof isoDateTimeSchema>;
 export type PaginationQuery = z.infer<typeof paginationQuerySchema>;
 export type SignUpInput = z.infer<typeof signUpSchema>;
 export type SignInInput = z.infer<typeof signInSchema>;
+export type AuthEmailInput = z.infer<typeof authEmailSchema>;
 export type Profile = z.infer<typeof profileSchema>;
 export type SpaceType = z.infer<typeof spaceTypeSchema>;
 export type SpaceMemberRole = z.infer<typeof spaceMemberRoleSchema>;

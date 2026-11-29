@@ -67,6 +67,8 @@ export function LoginPage() {
           error={errors.password?.message}
         />
 
+        <Link to="/auth/resend">Resend confirmation</Link>
+
         <button
           type="submit"
           disabled={signInMutation.isPending}

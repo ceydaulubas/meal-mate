@@ -60,7 +60,7 @@ describe('SignUpPage', () => {
 
   it('shows sign-up errors', async () => {
     const user = userEvent.setup();
-    mockedSignUp.mockRejectedValue(new Error('User already registered'));
+    mockedSignUp.mockRejectedValue(new Error('network offline'));
     renderSignUpPage();
 
     await user.type(screen.getByLabelText('Display name'), 'Alice');
@@ -68,6 +68,8 @@ describe('SignUpPage', () => {
     await user.type(screen.getByLabelText('Password'), 'Supersecret1!');
     await user.click(screen.getByRole('button', { name: 'Create account' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('User already registered');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'We could not complete your request',
+    );
   });
 });

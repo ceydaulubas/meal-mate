@@ -1,7 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { signUpSchema, type SignUpInput } from '@meal-mate/contracts';
 import { useForm, useWatch } from 'react-hook-form';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
+import { ConfirmationNotice } from '../components/ConfirmationNotice';
 import { AuthCard } from '../components/AuthCard';
 import { AuthField } from '../components/AuthField';
 import { PasswordRequirements } from '../components/PasswordRequirements';
@@ -9,6 +10,7 @@ import { getAuthErrorMessage } from '../utils/get-auth-error-message';
 import { useSignUp } from '../hooks/use-sign-up';
 
 export function SignUpPage() {
+  const navigate = useNavigate();
   const signUpMutation = useSignUp();
   const {
     register,
@@ -33,17 +35,12 @@ export function SignUpPage() {
     return (
       <AuthCard
         title="Check your inbox"
-        description="Your account is ready. Confirm your email address before signing in."
-        footer={
-          <Link to="/login" className="font-medium text-emerald-700 hover:text-emerald-800">
-            Back to sign in
-          </Link>
-        }
+        description="If this address can be registered, a confirmation link will arrive."
       >
-        <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-          We sent a confirmation link to{' '}
-          <span className="font-semibold">{signUpMutation.variables.email}</span>.
-        </p>
+        <ConfirmationNotice
+          email={signUpMutation.variables.email}
+          onSignIn={() => void navigate('/login')}
+        />
       </AuthCard>
     );
   }

@@ -3,6 +3,7 @@ import { AppLayout } from '@/app/layouts/AppLayout';
 import { GuestOnlyRoute } from '@/features/auth/guards/GuestOnlyRoute';
 import { ProtectedRoute } from '@/features/auth/guards/ProtectedRoute';
 import { AuthCallbackPage } from '@/features/auth/pages/AuthCallbackPage';
+import { AuthEmailPage } from '@/features/auth/pages/AuthEmailPage';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { SignUpPage } from '@/features/auth/pages/SignUpPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
@@ -22,6 +23,7 @@ export const router = createBrowserRouter([
         ],
       },
       { path: 'auth/callback', element: <AuthCallbackPage /> },
+      { path: 'auth/resend', element: <AuthEmailPage /> },
       {
         element: <ProtectedRoute />,
         children: [{ path: 'dashboard', element: <DashboardPage /> }],
